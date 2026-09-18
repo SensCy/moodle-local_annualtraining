@@ -29,7 +29,8 @@ $period = cycle::for_time(time(), $program->timezone);
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('mytraining', 'local_annualtraining') . ' ' . s($period->label));
 if ($record->completiontime) {
-    echo $OUTPUT->notification(get_string('completedon', 'local_annualtraining',
+    $messagekey = $record->completiontime < $record->cyclestart ? 'completedrecently' : 'completedon';
+    echo $OUTPUT->notification(get_string($messagekey, 'local_annualtraining',
         userdate($record->completiontime, '', $program->timezone)), 'success');
 } else {
     echo $OUTPUT->notification(get_string('learnerintro', 'local_annualtraining'), 'info');

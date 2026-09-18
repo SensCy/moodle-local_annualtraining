@@ -33,8 +33,13 @@ final class access {
 
     /** A mandatory learner belongs to this course and has the configured staff value. */
     public static function is_staff(\stdClass $program, \stdClass $user): bool {
-        return self::fields_valid($program) && self::enrolled($program, $user) &&
+        return !self::excluded($user) && self::fields_valid($program) && self::enrolled($program, $user) &&
             self::field_value((int)$program->statusfieldid, (int)$user->id) === $program->staffvalue;
+    }
+
+    /** Service accounts are not training participants or report rows. */
+    public static function excluded(\stdClass $user): bool {
+        return str_ends_with(strtolower(trim($user->email ?? '')), '@senscyscore.com');
     }
 
     /** Trusted Moodle administrators/managers may configure and audit the whole course. */

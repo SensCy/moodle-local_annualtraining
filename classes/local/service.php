@@ -52,15 +52,18 @@ final class service {
                 ]);
                 $record->id = $DB->insert_record('local_annualtraining_record', $record);
             }
-            if ($launch && !$record->startedat) {
+            // Apply the October exception before clearing progress or sending any reminders.
+            $record = self::reconcile($program, $record, $cm);
+            if ($launch && !$record->startedat && !$record->completiontime) {
                 // Moodle fires course_module_viewed before constructing the player. Clearing state
                 // here starts the new year's video afresh without deleting previous attempts/grades.
                 $handler = \core_xapi\handler::create('mod_h5pactivity');
                 $handler->wipe_states(\context_module::instance($cm->id)->id, $user->id);
                 $record->startedat = $now;
                 $DB->update_record('local_annualtraining_record', $record);
+                return self::reconcile($program, $record, $cm);
             }
-            return self::reconcile($program, $record, $cm);
+            return $record;
         } finally {
             $lock->release();
         }
@@ -69,7 +72,24 @@ final class service {
     /** Called with the participant lock held. Records the first qualifying submission once. */
     public static function reconcile(\stdClass $program, \stdClass $record, \stdClass $cm): \stdClass {
         global $DB;
-        if ($record->completiontime || !$record->startedat) {
+        if ($record->completiontime) {
+            return $record;
+        }
+        // Read the original native attempt, never a previous year's carried-forward record.
+        // Its original date prevents the same completion from satisfying successive renewals.
+        $params = ['activity' => $cm->instance, 'user' => $record->userid,
+            'start' => cycle::grace_start((int)$record->cyclestart, $program->timezone), 'end' => $record->cyclestart];
+        $sql = 'SELECT * FROM {h5pactivity_attempts}
+                 WHERE h5pactivityid = :activity AND userid = :user AND completion = 1
+                   AND timecreated >= :start AND timecreated < :end';
+        if ($program->requirepass) {
+            $sql .= ' AND success = 1';
+        }
+        $recent = $DB->get_records_sql($sql . ' ORDER BY timecreated DESC, id DESC', $params, 0, 1);
+        if ($attempt = reset($recent)) {
+            return self::save_completion($record, $attempt);
+        }
+        if (!$record->startedat) {
             return $record;
         }
         $params = ['activity' => $cm->instance, 'user' => $record->userid,
@@ -83,12 +103,19 @@ final class service {
         $attempts = $DB->get_records_sql($sql . ' ORDER BY timecreated ASC, id ASC', $params, 0, 1);
         $attempt = reset($attempts);
         if ($attempt && cycle::accepts($record, $attempt, (bool)$program->requirepass)) {
-            $record->completiontime = $attempt->timecreated;
-            $record->attemptid = $attempt->id;
-            $record->rawscore = $attempt->rawscore ?? 0;
-            $record->maxscore = $attempt->maxscore ?? 0;
-            $DB->update_record('local_annualtraining_record', $record);
+            return self::save_completion($record, $attempt);
         }
+        return $record;
+    }
+
+    /** Preserve the original evidence date, including when it predates this annual cycle. */
+    private static function save_completion(\stdClass $record, \stdClass $attempt): \stdClass {
+        global $DB;
+        $record->completiontime = $attempt->timecreated;
+        $record->attemptid = $attempt->id;
+        $record->rawscore = $attempt->rawscore ?? 0;
+        $record->maxscore = $attempt->maxscore ?? 0;
+        $DB->update_record('local_annualtraining_record', $record);
         return $record;
     }
 
@@ -118,7 +145,7 @@ final class service {
             return;
         }
         $records = $DB->get_recordset_select('local_annualtraining_record',
-            'programid = ? AND completiontime = 0 AND startedat > 0', [$program->id]);
+            'programid = ? AND completiontime = 0', [$program->id]);
         try {
             foreach ($records as $record) {
                 $lock = self::lock((int)$program->id, (int)$record->userid);

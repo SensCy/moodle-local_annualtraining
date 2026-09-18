@@ -24,6 +24,13 @@ final class cycle_test extends \basic_testcase {
         $this->assertSame(strtotime('2024-09-30 23:00:00 UTC'), $period->end);
     }
 
+    public function test_sixty_day_exception_uses_local_calendar_days(): void {
+        $period = cycle::for_year(2026, 'America/New_York');
+        $this->assertSame(strtotime('2026-08-02 04:00:00 UTC'), cycle::grace_start($period->start, 'America/New_York'));
+        $period = cycle::for_year(2026, 'Pacific/Auckland');
+        $this->assertSame(strtotime('2026-08-01 12:00:00 UTC'), cycle::grace_start($period->start, 'Pacific/Auckland'));
+    }
+
     public function test_weekly_reminders_stop_on_completion_and_cycle_end(): void {
         $r = (object)['cyclestart' => 100, 'cycleend' => 2000000, 'lastreminded' => 100,
             'lastattempted' => 100, 'completiontime' => 0];

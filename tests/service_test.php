@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 namespace local_annualtraining;
 defined('MOODLE_INTERNAL') || die();
+global $CFG;
+require_once($CFG->dirroot . '/cohort/lib.php');
 
 use local_annualtraining\local\access;
 use local_annualtraining\local\cycle;
@@ -30,12 +32,16 @@ final class service_test extends \advanced_testcase {
         foreach ([$staff, $director] as $user) {
             $g->enrol_user($user->id, $course->id, 'student');
         }
+        $cohort = $g->create_cohort();
+        foreach ([$staff, $director] as $user) {
+            cohort_add_member($cohort->id, $user->id);
+        }
         $p = (object)['courseid' => $course->id, 'cmid' => $activity->cmid, 'enabled' => 1, 'reminders' => 1,
             'statusfieldid' => $field->id, 'staffvalue' => 'Staff', 'directorvalue' => 'Director',
             'requirepass' => 0, 'timezone' => 'America/New_York',
             'timecreated' => time(), 'timemodified' => time()];
         $p->id = $DB->insert_record('local_annualtraining_program', $p);
-        return [$p, $staff, $director, $outsider, $activity];
+        return [$p, $staff, $director, $outsider, $activity, $cohort];
     }
 
     public function test_report_access_and_profile_lock(): void {
@@ -69,7 +75,7 @@ final class service_test extends \advanced_testcase {
         $this->assertEquals(0, $r->startedat);
     }
 
-    public function test_rollover_preserves_history_and_requires_new_attempt(): void {
+    public function test_rollover_carries_recent_completion_once_and_preserves_history(): void {
         global $DB;
         [$p, $staff, , , $activity] = $this->fixture();
         $before = strtotime('2026-09-30 12:00:00 UTC');
@@ -82,9 +88,18 @@ final class service_test extends \advanced_testcase {
         $now = strtotime('2026-10-01 04:00:00 UTC');
         $new = service::sync_user($p, $staff, $now, true);
         $this->assertNotEquals($old->id, $new->id);
-        $this->assertEquals(0, $new->completiontime);
+        $this->assertEquals($old->completiontime, $new->completiontime);
+        $this->assertEquals($old->attemptid, $new->attemptid);
+        $this->assertEquals(0, $new->startedat);
         $this->assertEquals($before + 60, $DB->get_field('local_annualtraining_record', 'completiontime', ['id' => $old->id]));
         $this->assertEquals(1, $DB->count_records('h5pactivity_attempts', ['h5pactivityid' => $activity->id]));
+        $sink = $this->redirectMessages();
+        $this->assertFalse(reminders::send($p, $new->id, $now + 86400));
+        $this->assertCount(0, $sink->get_messages());
+        $sink->close();
+        $next = service::sync_user($p, $staff, cycle::for_year(2027, $p->timezone)->start, true);
+        $this->assertEquals(0, $next->completiontime);
+        $this->assertGreaterThan(0, $next->startedat);
     }
 
     public function test_reminders_are_weekly_and_stop_after_completion(): void {

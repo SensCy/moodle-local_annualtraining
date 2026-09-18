@@ -23,6 +23,12 @@ final class cycle {
         ];
     }
 
+    /** The inclusive start of the 60 calendar days immediately before October 1. */
+    public static function grace_start(int $cyclestart, string $timezone): int {
+        return (new \DateTimeImmutable('@' . $cyclestart))->setTimezone(new \DateTimeZone($timezone))
+            ->modify('-60 days')->getTimestamp();
+    }
+
     /** Normal reminders recur seven elapsed days after the previous accepted message. */
     public static function reminder_due(\stdClass $record, int $now): bool {
         return !$record->completiontime && $now >= $record->cyclestart && $now < $record->cycleend &&

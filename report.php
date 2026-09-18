@@ -20,7 +20,7 @@ $year = optional_param('year', $period->year, PARAM_INT);
 $status = optional_param('status', 'all', PARAM_ALPHA);
 $page = max(0, optional_param('page', 0, PARAM_INT));
 $download = optional_param('download', false, PARAM_BOOL);
-if ($year < 2000 || $year > $period->year || !in_array($status, ['all', 'complete', 'pending'], true)) {
+if ($year < 2000 || $year > $period->year || !array_key_exists($status, report::statuses())) {
     throw new invalid_parameter_exception('Invalid report filter');
 }
 service::sync_roster($program, time());
@@ -51,6 +51,13 @@ if ($download) {
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('report', 'local_annualtraining'));
 echo html_writer::tag('p', get_string('reportintro', 'local_annualtraining', s($program->timezone)));
+$cohorts = access::can_manage($program) ? [] : report::cohorts($program, $USER);
+if ($cohorts) {
+    $names = array_map(function($cohort) { return format_string($cohort->name); }, $cohorts);
+    echo html_writer::tag('p', get_string('cohortscope', 'local_annualtraining', implode(', ', $names)));
+} else if (!access::can_manage($program)) {
+    echo $OUTPUT->notification(get_string('nocohort', 'local_annualtraining'), 'warning');
+}
 if (!$program->enabled) {
     echo $OUTPUT->notification(get_string('paused', 'local_annualtraining'), 'warning');
 }
@@ -67,14 +74,14 @@ echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'courseid', 
 echo html_writer::label(get_string('cycle', 'local_annualtraining'), 'id_year');
 echo html_writer::select($years, 'year', $year, false, ['id' => 'id_year']);
 echo html_writer::label(get_string('status', 'local_annualtraining'), 'id_status');
-echo html_writer::select(['all' => get_string('all'), 'complete' => get_string('complete', 'local_annualtraining'),
-    'pending' => get_string('pending', 'local_annualtraining')], 'status', $status, false, ['id' => 'id_status']);
+echo html_writer::select(report::statuses(), 'status', $status, false, ['id' => 'id_status']);
 echo html_writer::empty_tag('input', ['type' => 'submit', 'value' => get_string('filter'), 'class' => 'btn btn-primary']);
 echo html_writer::end_tag('form');
 $total = report::count($program, $USER, $year, 'all');
+$assigned = report::count($program, $USER, $year, 'assigned');
 $complete = report::count($program, $USER, $year, 'complete');
-$stats = (object)['total' => $total, 'complete' => $complete, 'pending' => $total - $complete,
-    'percent' => $total ? round(100 * $complete / $total, 1) : 0];
+$stats = (object)['total' => $total, 'assigned' => $assigned, 'complete' => $complete, 'pending' => $assigned - $complete,
+    'percent' => $assigned ? round(100 * $complete / $assigned, 1) : 0];
 echo html_writer::tag('p', get_string('summary', 'local_annualtraining', $stats), ['class' => 'mt-3']);
 echo html_writer::link(new moodle_url('/local/annualtraining/report.php', $params + ['download' => 1]),
     get_string('exportcsv', 'local_annualtraining'), ['class' => 'btn btn-secondary mb-3']);
