@@ -1,0 +1,78 @@
+<?php
+// SPDX-License-Identifier: GPL-3.0-or-later
+defined('MOODLE_INTERNAL') || die();
+
+$string['pluginname'] = 'Annual training';
+$string['annualtraining:manage'] = 'Configure annual training and view all course training records';
+$string['configure'] = 'Annual training setup';
+$string['report'] = 'Annual training report';
+$string['mytraining'] = 'My annual training';
+$string['activity'] = 'H5P video activity';
+$string['statusfield'] = 'Employee Status profile field';
+$string['statusfield_help'] = 'Choose the text or dropdown profile field containing Staff and Director. Set Is this field locked? to Yes and Display on signup page? to No in the profile field settings. This prevents users from giving themselves director access. Matching is exact and case-sensitive after trimming spaces. Users must have a saved value; a field default alone does not grant access.';
+$string['staffvalue'] = 'Staff value';
+$string['directorvalue'] = 'Director value';
+$string['timezone'] = 'Annual cycle timezone';
+$string['requirepass'] = 'Also require H5P success (passed)';
+$string['requirepass_help'] = 'Always requires the complete H5P activity to report completion. Enable this only if your package also reports success=true after meeting your pass criteria. Merely opening the activity or obtaining a score is insufficient.';
+$string['enabled'] = 'Enable annual tracking';
+$string['reminders'] = 'Enable weekly reminders';
+$string['remindernote'] = 'The first reminder is due on the next hourly scheduled run. Incomplete staff receive another reminder every seven days. Moodle cron and working email delivery are required. Reminders stop after this year\'s qualifying completion.';
+$string['frozennote'] = 'The activity, audience, timezone and completion rule cannot change once annual records exist. This protects the meaning of historical evidence. You can pause tracking or reminders. Use a new course for a different programme.';
+$string['setupintro'] = 'One client per course. Annual training runs from October 1 through September 30. Select a native H5P activity with attempt tracking enabled. Each year has a separate completion record; Moodle\'s standard activity/course completion ticks and historical H5P attempts are retained. Test the video with a staff account before enabling reminders.';
+$string['indexintro'] = 'Open the client course and select Annual training setup from its course navigation (under More in some themes). Enrol the client\'s Staff and Directors in that course. Configured courses are listed below. Use separate courses for additional clients.';
+$string['lockedfieldsrequired'] = 'Select a locked text or dropdown Employee Status profile field that is not displayed on signup, and two different, non-empty Staff and Director values.';
+$string['trackingrequired'] = 'Select a native H5P activity in this course with Enable attempt tracking set to Yes.';
+$string['invalidtimezone'] = 'Choose a valid timezone.';
+$string['invalidconfiguration'] = 'Annual training needs attention: check that the selected H5P activity still exists with attempt tracking enabled, and that the Employee Status field exists, is locked and is not displayed on signup.';
+$string['reportdenied'] = 'This report is available only to enrolled Directors and authorized Moodle administrators/managers.';
+$string['trainingunavailable'] = 'Annual training is unavailable or you are not an active Staff participant in this course.';
+$string['locktimeout'] = 'Annual training is being updated. Please try again shortly.';
+$string['taskfailed'] = 'Some annual training records could not be processed. See the scheduled task log.';
+$string['taskname'] = 'Update annual training and send due reminders';
+$string['messageprovider:reminder'] = 'Mandatory annual training reminders';
+$string['remindersubject'] = 'Annual training reminder: {$a->course} ({$a->cycle})';
+$string['reminderbody'] = 'Hello {$a->name},
+
+Your mandatory annual training for {$a->course}, cycle {$a->cycle}, is not yet complete.
+
+Please watch the interactive video and finish its required interactions:
+{$a->url}
+
+You will receive a reminder every week until you complete this cycle\'s training. A new cycle begins each October 1.';
+$string['learnerintro'] = 'Please complete the interactive video for this October-to-September training year. The first launch of a new year starts the video afresh. Finish the required interactions and submit the result. Return here to check your annual completion.';
+$string['completedon'] = 'Your training for this year is complete. Completion recorded: {$a}.';
+$string['watchvideo'] = 'Open training video';
+$string['reportintro'] = 'Select an October-to-September cycle to view its assigned staff and completion evidence. Rosters retain people assigned during that year, including people who later leave. Dates use {$a}. Reminder counts show messages accepted by Moodle, not confirmed email delivery.';
+$string['paused'] = 'Tracking is paused. Existing records remain available. No new assignments or reminders are processed.';
+$string['person'] = 'Staff member';
+$string['email'] = 'Email';
+$string['cycle'] = 'Training year';
+$string['status'] = 'Status';
+$string['assigned'] = 'Assigned on';
+$string['completed'] = 'Completed on';
+$string['attempt'] = 'H5P attempt ID';
+$string['lastreminded'] = 'Last reminder queued';
+$string['remindercount'] = 'Reminders queued';
+$string['complete'] = 'Complete';
+$string['pending'] = 'Not completed';
+$string['deleteduser'] = 'Deleted user #{$a}';
+$string['summary'] = '{$a->complete} completed / {$a->total} assigned ({$a->percent}%). {$a->pending} not completed.';
+$string['exportcsv'] = 'Download CSV';
+$string['privacy:metadata:record'] = 'Annual training assignments, completion evidence and reminder counters.';
+$string['privacy:metadata:userid'] = 'The staff member to whom this record belongs.';
+$string['privacy:metadata:programid'] = 'The training programme and course.';
+$string['privacy:metadata:cycleyear'] = 'The calendar year in which this annual cycle starts.';
+$string['privacy:metadata:cyclestart'] = 'Start of the annual period.';
+$string['privacy:metadata:cycleend'] = 'Exclusive end of the annual period.';
+$string['privacy:metadata:timeassigned'] = 'When the person was assigned this annual requirement.';
+$string['privacy:metadata:startedat'] = 'When the person first opened the annual video and its resume state was cleared.';
+$string['privacy:metadata:completiontime'] = 'When Moodle received the qualifying completed H5P attempt.';
+$string['privacy:metadata:attemptid'] = 'Identifier of the qualifying H5P attempt.';
+$string['privacy:metadata:rawscore'] = 'Score reported by the qualifying attempt.';
+$string['privacy:metadata:maxscore'] = 'Maximum score reported by the qualifying attempt.';
+$string['privacy:metadata:lastreminded'] = 'When the last reminder was accepted by Moodle messaging.';
+$string['privacy:metadata:lastattempted'] = 'When the plugin last attempted to send a reminder.';
+$string['privacy:metadata:remindercount'] = 'Number of reminders accepted by Moodle for the annual period.';
+$string['privacy:metadata:core_message'] = 'Sends training reminders through Moodle messaging.';
+$string['privacy:metadata:core_xapi'] = 'Clears the learner\'s H5P resume state on the first video launch of each annual cycle.';
