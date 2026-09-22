@@ -1,5 +1,12 @@
 # Release history
 
+## 0.3.0
+
+- Recognize authorized manual completion overrides for the configured H5P activity, including existing overrides imported when tracking next runs. Use the recipient, original Moodle approval date and approving user; stop reminders and show an explicit manual-completion status.
+- Apply the 60-day October exception to manual approvals without carrying the same approval indefinitely. Support withdrawing manual credit in the open cycle while preserving closed-year evidence and recorded H5P completions.
+- Add completion source and approver to CSV exports and Moodle privacy handling. Keep the simplified eight-column report and 50-user pages.
+- Add two evidence fields through an in-place schema upgrade. Existing H5P completions are identified as H5P evidence without changing their dates, scores or attempt references.
+
 ## 0.2.1
 
 - Remove the long introductory paragraph from the annual training report.

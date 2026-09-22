@@ -47,13 +47,14 @@ final class service {
             if (!$record) {
                 $record = (object)($conditions + [
                     'cyclestart' => $period->start, 'cycleend' => $period->end,
-                    'timeassigned' => $now, 'startedat' => 0, 'completiontime' => 0, 'attemptid' => 0,
+                    'timeassigned' => $now, 'startedat' => 0, 'completiontime' => 0,
+                    'completionsource' => '', 'completedby' => 0, 'attemptid' => 0,
                     'rawscore' => 0, 'maxscore' => 0, 'lastreminded' => 0, 'lastattempted' => 0, 'remindercount' => 0,
                 ]);
                 $record->id = $DB->insert_record('local_annualtraining_record', $record);
             }
             // Apply the October exception before clearing progress or sending any reminders.
-            $record = self::reconcile($program, $record, $cm);
+            $record = self::reconcile($program, $record, $cm, $now);
             if ($launch && !$record->startedat && !$record->completiontime) {
                 // Moodle fires course_module_viewed before constructing the player. Clearing state
                 // here starts the new year's video afresh without deleting previous attempts/grades.
@@ -61,7 +62,7 @@ final class service {
                 $handler->wipe_states(\context_module::instance($cm->id)->id, $user->id);
                 $record->startedat = $now;
                 $DB->update_record('local_annualtraining_record', $record);
-                return self::reconcile($program, $record, $cm);
+                return self::reconcile($program, $record, $cm, $now);
             }
             return $record;
         } finally {
@@ -69,9 +70,44 @@ final class service {
         }
     }
 
-    /** Called with the participant lock held. Records the first qualifying submission once. */
-    public static function reconcile(\stdClass $program, \stdClass $record, \stdClass $cm): \stdClass {
-        global $DB;
+    /** Reconcile annual evidence while holding the participant lock. Closed-year credits are retained. */
+    public static function reconcile(\stdClass $program, \stdClass $record, \stdClass $cm, ?int $now = null): \stdClass {
+        global $DB, $CFG;
+        require_once($CFG->libdir . '/completionlib.php');
+        $now = $now ?? time();
+        // Keep closed-year evidence and genuine H5P completions. Manual corrections affect the open year only.
+        if ($record->completiontime && (($record->completionsource ?? '') !== 'manual' || $record->cycleend <= $now)) {
+            return $record;
+        }
+        $manual = $DB->get_record('course_modules_completion', ['coursemoduleid' => $cm->id, 'userid' => $record->userid]);
+        // Moodle sets overrideby only for a user with moodle/course:overridecompletion permission.
+        // Ordinary automatic ticks and learner self-completion have no approving user and never qualify.
+        if ($manual && !empty($manual->overrideby) &&
+                in_array((int)$manual->completionstate, [COMPLETION_COMPLETE, COMPLETION_COMPLETE_PASS], true) &&
+                $manual->timemodified >= cycle::grace_start((int)$record->cyclestart, $program->timezone) &&
+                $manual->timemodified < $record->cycleend && $manual->timemodified <= $now) {
+            if (!$record->completiontime) {
+                $record->completiontime = $manual->timemodified;
+                $record->completionsource = 'manual';
+                $record->completedby = $manual->overrideby;
+                $record->attemptid = 0;
+                $record->rawscore = 0;
+                $record->maxscore = 0;
+                $DB->update_record('local_annualtraining_record', $record);
+            }
+            return $record;
+        }
+        // A later explicit incomplete/failed override revokes manual credit for the current cycle.
+        // Do not erase evidence merely because a core row was deleted or changed automatically.
+        if ($record->completiontime && $manual && !empty($manual->overrideby) &&
+                !in_array((int)$manual->completionstate, [COMPLETION_COMPLETE, COMPLETION_COMPLETE_PASS], true) &&
+                $manual->timemodified >= $record->completiontime && $manual->timemodified < $record->cycleend &&
+                $manual->timemodified <= $now) {
+            $record->completiontime = 0;
+            $record->completionsource = '';
+            $record->completedby = 0;
+            $DB->update_record('local_annualtraining_record', $record);
+        }
         if ($record->completiontime) {
             return $record;
         }
@@ -112,6 +148,8 @@ final class service {
     private static function save_completion(\stdClass $record, \stdClass $attempt): \stdClass {
         global $DB;
         $record->completiontime = $attempt->timecreated;
+        $record->completionsource = 'h5p';
+        $record->completedby = 0;
         $record->attemptid = $attempt->id;
         $record->rawscore = $attempt->rawscore ?? 0;
         $record->maxscore = $attempt->maxscore ?? 0;

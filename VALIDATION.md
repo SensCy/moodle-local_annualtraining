@@ -1,5 +1,18 @@
 # Build validation
 
+## 0.3.0
+
+Target runtime: Moodle **4.5.14+ (Build: 20260916)**, PHP **8.2.33**, MariaDB **10.11.16**, in an isolated local test installation.
+
+- Full plugin PHPUnit suite: **44 tests, 205 assertions passed** with PHPUnit 9.6.34 (7 minutes 56 seconds).
+- New coverage exercises Moodle's native completion-override event, recipient/approver attribution, import of existing approvals, rejection of learner self-completion and unauthorized overrides, original timestamps, reminder suppression, the inclusive 60-day boundary and no repeated carry-forward, reversals/reapproval, preservation of closed years and H5P evidence, paused/excluded/unrelated-course scope, and approver privacy erasure.
+- The migration test upgrades a populated table without the two new fields, verifies preserved completion dates/scores/attempt references and H5P attribution, and checks that repeating the upgrade is safe.
+- Standalone calendar/reminder-rule/CSV tests: **7 tests, 29 assertions passed** with PHPUnit 9.6.36.
+- All **26 PHP files** passed syntax checks. The database definition passed Moodle's `xmldb.xsd`; all 35 literal plugin language references resolved.
+- The existing cohort visibility, domain exclusion, pagination, scheduled task, access control, privacy and native H5P event tests continue to pass.
+
+Tests use synthetic users and generated H5P activities. They do not establish SMTP delivery or completion behaviour for the client's actual Interactive Video. The schema upgrade is intended to run in place; do not uninstall the existing plugin.
+
 ## 0.2.1
 
 Presentation checks used the local Moodle 4.5.11+ installation with PHP 8.1.25:

@@ -50,7 +50,8 @@ final class report {
         $sql = "SELECT u.id, u.id AS userid, u.firstname, u.lastname, u.firstnamephonetic, u.lastnamephonetic,
                 u.middlename, u.alternatename, u.email, u.deleted, u.suspended,
                 COALESCE(r.id, 0) AS recordid, COALESCE(r.cycleyear, :displayyear) AS cycleyear,
-                r.cyclestart, r.timeassigned, r.completiontime, r.attemptid, r.lastreminded, r.remindercount,
+                r.cyclestart, r.timeassigned, r.completiontime, r.completionsource, r.completedby,
+                r.attemptid, r.lastreminded, r.remindercount,
                 CASE WHEN u.suspended = 1 THEN 'suspended'
                     WHEN active.id IS NOT NULL THEN 'enrolled'
                     WHEN enrolled.id IS NOT NULL THEN 'inactiveenrolment'
@@ -124,6 +125,8 @@ final class report {
         $keys[] = 'lastreminded';
         if ($export) {
             $keys[] = 'remindercount';
+            $keys[] = 'completionsource';
+            $keys[] = 'completedby';
         }
         return array_map(function($key) { return get_string($key, 'local_annualtraining'); }, $keys);
     }
@@ -135,6 +138,9 @@ final class report {
         $status = $row->trainingstatus;
         if ($row->completiontime && $row->completiontime < $row->cyclestart) {
             $status = 'completegrace';
+        }
+        if ($row->completiontime && ($row->completionsource ?? '') === 'manual') {
+            $status = $row->completiontime < $row->cyclestart ? 'completemanualgrace' : 'completemanual';
         }
         $values = [
             $row->deleted ? get_string('deleteduser', 'local_annualtraining', $row->userid) : fullname($row),
@@ -148,6 +154,12 @@ final class report {
         $values[] = $date($row->lastreminded);
         if ($export) {
             $values[] = $row->remindercount ?? 0;
+            $values[] = $row->completiontime ? get_string(
+                ($row->completionsource ?? '') === 'manual' ? 'sourcemanual' : 'sourceh5p', 'local_annualtraining') : '';
+            $approver = !empty($row->completedby) ? \core_user::get_user($row->completedby) : false;
+            $values[] = ($row->completionsource ?? '') !== 'manual' ? '' :
+                ($approver && !$approver->deleted ? fullname($approver) . ' (#' . $approver->id . ')' :
+                    get_string('approverremoved', 'local_annualtraining'));
         }
         return $values;
     }

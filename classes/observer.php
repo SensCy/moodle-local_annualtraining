@@ -28,6 +28,20 @@ final class observer {
         self::process($event, false);
     }
 
+    /** Moodle has already authorized and saved the override; its recipient is relateduserid. */
+    public static function completion_updated(\core\event\course_module_completion_updated $event): void {
+        global $DB;
+        if ($event->is_restored() || empty($event->other['overrideby'])) {
+            return;
+        }
+        $program = $DB->get_record('local_annualtraining_program',
+            ['cmid' => $event->contextinstanceid, 'enabled' => 1]);
+        $user = \core_user::get_user($event->relateduserid);
+        if ($program && $user) {
+            service::sync_user($program, $user, $event->timecreated);
+        }
+    }
+
     private static function process(\core\event\base $event, bool $launch): void {
         global $DB;
         if ($event->is_restored()) {

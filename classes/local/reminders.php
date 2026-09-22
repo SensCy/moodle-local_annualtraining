@@ -20,7 +20,7 @@ final class reminders {
             if (!$user || !access::is_staff($program, $user)) {
                 return false;
             }
-            $record = service::reconcile($program, $record, $cm);
+            $record = service::reconcile($program, $record, $cm, $now);
             if (!cycle::reminder_due($record, $now)) {
                 return false;
             }

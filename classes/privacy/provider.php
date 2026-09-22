@@ -18,7 +18,7 @@ class provider implements
     public static function get_metadata(collection $collection): collection {
         $fields = [];
         foreach (['userid', 'programid', 'cycleyear', 'cyclestart', 'cycleend',
-                'timeassigned', 'startedat', 'completiontime', 'attemptid', 'rawscore', 'maxscore',
+                'timeassigned', 'startedat', 'completiontime', 'completionsource', 'completedby', 'attemptid', 'rawscore', 'maxscore',
                 'lastreminded', 'lastattempted', 'remindercount'] as $field) {
             $fields[$field] = 'privacy:metadata:' . $field;
         }
@@ -33,7 +33,8 @@ class provider implements
         $list->add_from_sql('SELECT DISTINCT ctx.id FROM {context} ctx
             JOIN {local_annualtraining_program} p ON p.courseid = ctx.instanceid
             JOIN {local_annualtraining_record} r ON r.programid = p.id
-            WHERE ctx.contextlevel = :level AND r.userid = :userid', ['level' => CONTEXT_COURSE, 'userid' => $userid]);
+            WHERE ctx.contextlevel = :level AND (r.userid = :learner OR (r.completedby = :approver AND r.completedby > 0))',
+            ['level' => CONTEXT_COURSE, 'learner' => $userid, 'approver' => $userid]);
         return $list;
     }
 
@@ -50,6 +51,14 @@ class provider implements
             if ($records) {
                 writer::with_context($context)->export_data([get_string('pluginname', 'local_annualtraining')],
                     (object)['records' => array_values($records)]);
+            }
+            $approvals = $DB->get_records_sql('SELECT r.id, r.cycleyear, r.completiontime FROM {local_annualtraining_record} r
+                JOIN {local_annualtraining_program} p ON p.id = r.programid
+                WHERE p.courseid = :course AND r.completedby = :approver AND r.completedby > 0 ORDER BY r.id',
+                ['course' => $context->instanceid, 'approver' => $contextlist->get_user()->id]);
+            if ($approvals) {
+                writer::with_context($context)->export_data([get_string('pluginname', 'local_annualtraining'),
+                    get_string('manualapprovals', 'local_annualtraining')], (object)['approvals' => array_values($approvals)]);
             }
         }
     }
@@ -76,6 +85,9 @@ class provider implements
         $userlist->add_from_sql('userid', 'SELECT r.userid FROM {local_annualtraining_record} r
             JOIN {local_annualtraining_program} p ON p.id = r.programid WHERE p.courseid = :course',
             ['course' => $context->instanceid]);
+        $userlist->add_from_sql('completedby', 'SELECT r.completedby FROM {local_annualtraining_record} r
+            JOIN {local_annualtraining_program} p ON p.id = r.programid
+            WHERE p.courseid = :course AND r.completedby > 0', ['course' => $context->instanceid]);
     }
 
     public static function delete_data_for_users(approved_userlist $userlist) {
@@ -93,6 +105,9 @@ class provider implements
                 return;
             }
             [$sql, $userparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'privacyuser');
+            // Erase an approver's identity without deleting somebody else's completion evidence.
+            $DB->set_field_select('local_annualtraining_record', 'completedby', 0,
+                $where . ' AND completedby ' . $sql, $params + $userparams);
             $where .= ' AND userid ' . $sql;
             $params += $userparams;
         }

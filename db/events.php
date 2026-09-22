@@ -3,6 +3,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $observers = [
+    ['eventname' => '\\core\\event\\course_module_completion_updated',
+        'callback' => '\\local_annualtraining\\observer::completion_updated'],
     ['eventname' => '\\mod_h5pactivity\\event\\course_module_viewed',
         'callback' => '\\local_annualtraining\\observer::viewed'],
     ['eventname' => '\\mod_h5pactivity\\event\\statement_received',

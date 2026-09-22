@@ -30,6 +30,9 @@ echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('mytraining', 'local_annualtraining') . ' ' . s($period->label));
 if ($record->completiontime) {
     $messagekey = $record->completiontime < $record->cyclestart ? 'completedrecently' : 'completedon';
+    if ($record->completionsource === 'manual') {
+        $messagekey = $record->completiontime < $record->cyclestart ? 'completedmanualrecently' : 'completedmanualon';
+    }
     echo $OUTPUT->notification(get_string($messagekey, 'local_annualtraining',
         userdate($record->completiontime, '', $program->timezone)), 'success');
 } else {
