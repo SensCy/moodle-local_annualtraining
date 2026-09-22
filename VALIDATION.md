@@ -1,4 +1,17 @@
-# Build validation: 0.2.0
+# Build validation
+
+## 0.2.1
+
+Presentation checks used the local Moodle 4.5.11+ installation with PHP 8.1.25:
+
+- All 24 PHP files passed syntax checks; the database XML and literal language references validated.
+- Read-only report checks returned the existing 46 visible users with eight on-screen values and ten CSV values per row. The CSV retains the attempt ID and reminder count.
+- Moodle's pagination output was checked at 50 and 51 users: no pagination at 50, a Next link at 51, and a Previous link on the second page. Links retain the course, training year and status filter. The existing database query continues to use a 50-row limit.
+- The long introductory paragraph is no longer rendered.
+
+These are presentation and read-only integration checks. The full PHPUnit suite was not rerun for this presentation-only update; its prior results are recorded below.
+
+## 0.2.0
 
 Target runtime: Moodle **4.5.14+ (Build: 20260916)**, PHP **8.2.33**, MariaDB **10.11.16**, in an isolated local test installation.
 

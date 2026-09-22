@@ -44,7 +44,6 @@ $string['learnerintro'] = 'Please complete the interactive video for this Octobe
 $string['completedon'] = 'Your training for this year is complete. Completion recorded: {$a}.';
 $string['completedrecently'] = 'Your training for this year is satisfied by your completion on {$a}, within the 60 days before October 1. You do not need to repeat it this training year.';
 $string['watchvideo'] = 'Open training video';
-$string['reportintro'] = 'The current year shows cohort members enrolled in this course, including people not assigned training. Directors see only members of their current cohorts who are still enrolled in the course. Earlier years show saved assignments within that same scope. Managers can also see retained historical assignments for people who have left. Completed within the 60 days before October 1 counts for the new year. Service accounts ending in @senscyscore.com are excluded. Dates use {$a}. Reminder counts show messages accepted by Moodle, not confirmed email delivery.';
 $string['cohortscope'] = 'Enrolled members of these cohorts: {$a}.';
 $string['nocohort'] = 'Your account is not a member of a cohort. Ask an administrator to add you to your company cohort. No other users are shown until that membership is set.';
 $string['paused'] = 'Tracking is paused. The roster is still visible, but no new assignments, completion processing or reminders run. An administrator can enable annual tracking in Annual training setup.';

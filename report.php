@@ -36,11 +36,11 @@ if ($download) {
     header('Content-Disposition: attachment; filename="annual-training-' . $courseid . '-' . $year . '.csv"');
     header('Cache-Control: private, no-store');
     $output = fopen('php://output', 'w');
-    fputcsv($output, report::headings(), ',', '"', '');
+    fputcsv($output, report::headings(true), ',', '"', '');
     $rows = report::rows($program, $USER, $year, $status);
     try {
         foreach ($rows as $row) {
-            fputcsv($output, array_map([report::class, 'csv_cell'], report::values($row, $program->timezone)), ',', '"', '');
+            fputcsv($output, array_map([report::class, 'csv_cell'], report::values($row, $program->timezone, true)), ',', '"', '');
         }
     } finally {
         $rows->close();
@@ -50,7 +50,6 @@ if ($download) {
 }
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('report', 'local_annualtraining'));
-echo html_writer::tag('p', get_string('reportintro', 'local_annualtraining', s($program->timezone)));
 $cohorts = access::can_manage($program) ? [] : report::cohorts($program, $USER);
 if ($cohorts) {
     $names = array_map(function($cohort) { return format_string($cohort->name); }, $cohorts);
@@ -90,7 +89,7 @@ if (access::can_manage($program)) {
 }
 $table = new html_table();
 $table->head = report::headings();
-$rows = report::rows($program, $USER, $year, $status, $page * 50, 50);
+$rows = report::rows($program, $USER, $year, $status, $page * report::PAGE_SIZE, report::PAGE_SIZE);
 try {
     foreach ($rows as $row) {
         $table->data[] = array_map('s', report::values($row, $program->timezone));
@@ -101,5 +100,5 @@ try {
 echo html_writer::start_div('table-responsive');
 echo html_writer::table($table);
 echo html_writer::end_div();
-echo $OUTPUT->paging_bar(report::count($program, $USER, $year, $status), $page, 50, $PAGE->url);
+echo $OUTPUT->paging_bar(report::count($program, $USER, $year, $status), $page, report::PAGE_SIZE, $PAGE->url);
 echo $OUTPUT->footer();

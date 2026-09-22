@@ -1,5 +1,13 @@
 # Release history
 
+## 0.2.1
+
+- Remove the long introductory paragraph from the annual training report.
+- Remove H5P attempt ID and Reminders queued from the on-screen table; retain both in the CSV export and saved evidence.
+- Keep the report at 50 users per page, with Moodle's next/previous page navigation when more users match the selected filters.
+
+Upgrade in place; no database schema changes are required.
+
 ## 0.2.0
 
 - Count a qualifying completion of the selected H5P activity within the 60 calendar days before October 1 toward the entire new annual cycle. Preserve the original date and attempt ID, retain saved resume state and suppress reminders for that cycle. The same original completion cannot carry forward again the following October.

@@ -5,6 +5,9 @@ defined('MOODLE_INTERNAL') || die();
 
 /** Live cohort rosters and historical evidence use the same scope for HTML, totals and CSV. */
 final class report {
+    /** Maximum number of people on each page of the on-screen report. */
+    public const PAGE_SIZE = 50;
+
     /** A Director's current cohorts define the company boundary within the course. */
     public static function cohorts(\stdClass $program, \stdClass $viewer): array {
         global $DB;
@@ -112,12 +115,20 @@ final class report {
         return preg_match('/^[\x00-\x20]*[=+@-]/u', $value) || preg_match('/^[\t\r\n]/', $value) ? "'" . $value : $value;
     }
 
-    public static function headings(): array {
-        return array_map(function($key) { return get_string($key, 'local_annualtraining'); },
-            ['person', 'email', 'enrolment', 'cycle', 'status', 'assigned', 'completed', 'attempt', 'lastreminded', 'remindercount']);
+    /** Keep attempt references and reminder counts in the CSV export only. */
+    public static function headings(bool $export = false): array {
+        $keys = ['person', 'email', 'enrolment', 'cycle', 'status', 'assigned', 'completed'];
+        if ($export) {
+            $keys[] = 'attempt';
+        }
+        $keys[] = 'lastreminded';
+        if ($export) {
+            $keys[] = 'remindercount';
+        }
+        return array_map(function($key) { return get_string($key, 'local_annualtraining'); }, $keys);
     }
 
-    public static function values(\stdClass $row, string $timezone): array {
+    public static function values(\stdClass $row, string $timezone, bool $export = false): array {
         $date = function($time) use ($timezone) {
             return $time ? userdate($time, '%Y-%m-%d %H:%M:%S', $timezone) : '';
         };
@@ -125,12 +136,19 @@ final class report {
         if ($row->completiontime && $row->completiontime < $row->cyclestart) {
             $status = 'completegrace';
         }
-        return [
+        $values = [
             $row->deleted ? get_string('deleteduser', 'local_annualtraining', $row->userid) : fullname($row),
             $row->deleted ? '' : $row->email, get_string($row->enrolmentstatus, 'local_annualtraining'),
             $row->cycleyear . '/' . ($row->cycleyear + 1), get_string($status, 'local_annualtraining'),
-            $date($row->timeassigned), $date($row->completiontime), $row->attemptid ?: '',
-            $date($row->lastreminded), $row->remindercount ?? 0,
+            $date($row->timeassigned), $date($row->completiontime),
         ];
+        if ($export) {
+            $values[] = $row->attemptid ?: '';
+        }
+        $values[] = $date($row->lastreminded);
+        if ($export) {
+            $values[] = $row->remindercount ?? 0;
+        }
+        return $values;
     }
 }
