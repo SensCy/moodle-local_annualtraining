@@ -1,5 +1,9 @@
 # Release history
 
+## Unreleased
+
+- Remove visible sort arrows from the report headings while retaining clickable sorting and screen-reader sort information.
+
 ## 0.3.1
 
 - Make every report column heading clickable, toggling ascending/descending order and showing the active direction. Default to last name, then first name, A–Z.

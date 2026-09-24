@@ -34,9 +34,7 @@ final class report {
             $label = get_string($key, 'local_annualtraining');
             $sortlabel = $column === 'lastname' ? get_string('lastname') : $label;
             $title = get_string($next === 'ASC' ? 'sortbyx' : 'sortbyxreverse', 'core', $sortlabel);
-            $arrow = $active ? ($direction === 'ASC' ? "\u{25B2}" : "\u{25BC}") : "\u{2195}";
-            $cell = new \html_table_cell(\html_writer::link($link,
-                s($label) . ' ' . \html_writer::span($arrow, '', ['aria-hidden' => 'true']),
+            $cell = new \html_table_cell(\html_writer::link($link, s($label),
                 ['title' => $title, 'aria-label' => $title]));
             $cell->header = true;
             if ($active) {
