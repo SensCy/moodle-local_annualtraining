@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Split User into First Name and Last Name in the report and CSV. Both name columns are sortable; last name A–Z remains the default.
 - Remove visible sort arrows from the report headings while retaining clickable sorting and screen-reader sort information.
 
 ## 0.3.1

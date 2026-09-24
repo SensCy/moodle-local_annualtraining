@@ -10,7 +10,7 @@ final class report {
 
     /** Allowed sort keys, in the same order as the on-screen columns. */
     public static function sort_columns(): array {
-        return ['lastname' => 'person', 'email' => 'email', 'enrolmentstatus' => 'enrolment',
+        return ['firstname' => 'firstname', 'lastname' => 'lastname', 'email' => 'email', 'enrolmentstatus' => 'enrolment',
             'cycleyear' => 'cycle', 'trainingstatus' => 'status', 'timeassigned' => 'assigned',
             'completiontime' => 'completed', 'lastreminded' => 'lastreminded'];
     }
@@ -32,8 +32,7 @@ final class report {
             $link->remove_params('page', 'download');
             $link->params(['sort' => $column, 'dir' => $next]);
             $label = get_string($key, 'local_annualtraining');
-            $sortlabel = $column === 'lastname' ? get_string('lastname') : $label;
-            $title = get_string($next === 'ASC' ? 'sortbyx' : 'sortbyxreverse', 'core', $sortlabel);
+            $title = get_string($next === 'ASC' ? 'sortbyx' : 'sortbyxreverse', 'core', $label);
             $cell = new \html_table_cell(\html_writer::link($link, s($label),
                 ['title' => $title, 'aria-label' => $title]));
             $cell->header = true;
@@ -75,7 +74,11 @@ final class report {
             // Keep blank dates together at the end in either direction.
             $order = "CASE WHEN COALESCE(roster.$sort, 0) = 0 THEN 1 ELSE 0 END ASC, $order";
         }
-        $names = $sort === 'lastname' ? "roster.firstname $direction" : 'roster.lastname ASC, roster.firstname ASC';
+        $names = match ($sort) {
+            'firstname' => "roster.lastname $direction",
+            'lastname' => "roster.firstname $direction",
+            default => 'roster.lastname ASC, roster.firstname ASC',
+        };
         return ["$order, $names, roster.id ASC", $params];
     }
 
@@ -190,7 +193,7 @@ final class report {
 
     /** Keep attempt references and reminder counts in the CSV export only. */
     public static function headings(bool $export = false): array {
-        $keys = ['person', 'email', 'enrolment', 'cycle', 'status', 'assigned', 'completed'];
+        $keys = ['firstname', 'lastname', 'email', 'enrolment', 'cycle', 'status', 'assigned', 'completed'];
         if ($export) {
             $keys[] = 'attempt';
         }
@@ -215,7 +218,8 @@ final class report {
             $status = $row->completiontime < $row->cyclestart ? 'completemanualgrace' : 'completemanual';
         }
         $values = [
-            $row->deleted ? get_string('deleteduser', 'local_annualtraining', $row->userid) : fullname($row),
+            $row->deleted ? get_string('deleteduser', 'local_annualtraining', $row->userid) : $row->firstname,
+            $row->deleted ? '' : $row->lastname,
             $row->deleted ? '' : $row->email, get_string($row->enrolmentstatus, 'local_annualtraining'),
             $row->cycleyear . '/' . ($row->cycleyear + 1), get_string($status, 'local_annualtraining'),
             $date($row->timeassigned), $date($row->completiontime),
