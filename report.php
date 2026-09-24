@@ -19,12 +19,15 @@ $period = cycle::for_time(time(), $program->timezone);
 $year = optional_param('year', $period->year, PARAM_INT);
 $status = optional_param('status', 'all', PARAM_ALPHA);
 $page = max(0, optional_param('page', 0, PARAM_INT));
+$sort = optional_param('sort', 'lastname', PARAM_ALPHA);
+$direction = optional_param('dir', 'ASC', PARAM_ALPHA);
+report::validate_sort($sort, $direction);
 $download = optional_param('download', false, PARAM_BOOL);
 if ($year < 2000 || $year > $period->year || !array_key_exists($status, report::statuses())) {
     throw new invalid_parameter_exception('Invalid report filter');
 }
 service::sync_roster($program, time());
-$params = ['courseid' => $courseid, 'year' => $year, 'status' => $status];
+$params = ['courseid' => $courseid, 'year' => $year, 'status' => $status, 'sort' => $sort, 'dir' => $direction];
 $PAGE->set_url('/local/annualtraining/report.php', $params);
 $PAGE->set_context(context_course::instance($courseid));
 $PAGE->set_pagelayout('report');
@@ -37,7 +40,7 @@ if ($download) {
     header('Cache-Control: private, no-store');
     $output = fopen('php://output', 'w');
     fputcsv($output, report::headings(true), ',', '"', '');
-    $rows = report::rows($program, $USER, $year, $status);
+    $rows = report::rows($program, $USER, $year, $status, 0, 0, $sort, $direction);
     try {
         foreach ($rows as $row) {
             fputcsv($output, array_map([report::class, 'csv_cell'], report::values($row, $program->timezone, true)), ',', '"', '');
@@ -70,6 +73,8 @@ foreach ($DB->get_fieldset_sql('SELECT DISTINCT cycleyear FROM {local_annualtrai
 }
 echo html_writer::start_tag('form', ['method' => 'get', 'action' => (new moodle_url('/local/annualtraining/report.php'))->out(false)]);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'courseid', 'value' => $courseid]);
+echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sort', 'value' => $sort]);
+echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'dir', 'value' => $direction]);
 echo html_writer::label(get_string('cycle', 'local_annualtraining'), 'id_year');
 echo html_writer::select($years, 'year', $year, false, ['id' => 'id_year']);
 echo html_writer::label(get_string('status', 'local_annualtraining'), 'id_status');
@@ -88,8 +93,8 @@ if (access::can_manage($program)) {
     echo ' ' . html_writer::link(new moodle_url('/local/annualtraining/manage.php', ['courseid' => $courseid]), get_string('settings'));
 }
 $table = new html_table();
-$table->head = report::headings();
-$rows = report::rows($program, $USER, $year, $status, $page * report::PAGE_SIZE, report::PAGE_SIZE);
+$table->head = report::sortable_headings($PAGE->url, $sort, $direction);
+$rows = report::rows($program, $USER, $year, $status, $page * report::PAGE_SIZE, report::PAGE_SIZE, $sort, $direction);
 try {
     foreach ($rows as $row) {
         $table->data[] = array_map('s', report::values($row, $program->timezone));

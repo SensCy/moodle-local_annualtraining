@@ -1,6 +1,6 @@
 # Annual training for Moodle 4.5
 
-`local_annualtraining` adds October-to-September training records, weekly reminders and director reports to a native Moodle H5P activity. Release 0.3.0 is intended for staging validation before production installation.
+`local_annualtraining` adds October-to-September training records, weekly reminders and director reports to a native Moodle H5P activity. Release 0.3.1 is intended for staging validation before production installation.
 
 ## Behaviour
 
@@ -17,7 +17,7 @@
 
 ### Annual completion versus Moodle completion
 
-The on-screen report shows up to **50 users per page**, with page navigation when more users match the filters. The CSV includes all matching users and retains the H5P attempt ID and reminder count, which are omitted from the on-screen table. It also includes completion source and the approving user's name and Moodle ID for manual completions.
+The on-screen report shows up to **50 users per page**, sorted by **last name A–Z** by default. Click any column heading to sort, and click it again to reverse the order. The User column sorts by last name, then first name. An arrow marks the current direction; changing columns returns to page one. Sorting is retained through year/status filters, page navigation and CSV downloads. Status and course access sort by their displayed labels; blank dates stay at the end in either direction. The CSV includes all matching users and retains the H5P attempt ID and reminder count, which are omitted from the on-screen table. It also includes completion source and the approving user's name and Moodle ID for manual completions.
 
 **The plugin's annual record is the source of truth for reminders and these reports.** It does not reset Moodle's standard activity-completion tick, course-completion record or gradebook. Those lifetime records may still show complete from a previous year. Link staff to **My annual training** for their current annual requirement. This avoids deleting the previous year's evidence or affecting other course activities.
 
@@ -33,7 +33,7 @@ To approve a new year when the Moodle tick is already complete from an older yea
 
 ## Install and configure
 
-1. Back up the site/database and install on staging first. Upload `local_annualtraining-0.3.0.zip` under **Site administration → Plugins → Install plugins**, or place the `annualtraining` directory in `<moodle>/local/annualtraining` and visit Notifications. Upgrade an existing installation in place; do not uninstall it. The upgrade adds completion-source and approving-user fields while preserving existing settings, assignments, completion dates and H5P evidence.
+1. Back up the site/database and install on staging first. Upload `local_annualtraining-0.3.1.zip` under **Site administration → Plugins → Install plugins**, or place the `annualtraining` directory in `<moodle>/local/annualtraining` and visit Notifications. Upgrade an existing installation in place; do not uninstall it. Upgrading from before 0.3.0 adds completion-source and approving-user fields while preserving existing settings, assignments, completion dates and H5P evidence. Upgrading from 0.3.0 has no schema changes.
 2. In **Site administration → Users → Accounts → User profile fields**, find **Employee Status**. It must be a text or dropdown field. Set **Is this field locked? = Yes** and **Display on signup page? = No**. Populate explicit saved values `Staff` or `Director` on the relevant users (matching is case-sensitive). The default value alone does not grant access. Administrators or trusted import processes manage this field. Review any existing Director values if learners could previously edit this field.
 3. Enrol the client's staff and directors in their dedicated course. Under **Site administration → Users → Accounts → Cohorts**, add both Directors and the client's users to the same company cohort. Directors can retain the ordinary Student role; this plugin grants report access through Employee Status and scopes rows through shared cohort membership. Do not give staff the Moodle Manager role or the `local/annualtraining:manage` capability. That is an intentional administrative bypass.
 4. Add your **native H5P activity** to the course and enable **attempt tracking**. Embedded H5P in a Page/Label and the third-party `mod_hvp` activity are not supported. Make sure your Interactive Video emits a whole-activity completion result. Test required interactions, submission/end screen and seeking behaviour with a real staff account. Optional pass enforcement requires the package to report H5P success; it does not read a separate gradebook pass threshold.

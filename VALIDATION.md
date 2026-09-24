@@ -1,5 +1,16 @@
 # Build validation
 
+## 0.3.1
+
+Read-only integration checks used the local Moodle 4.5.11+ installation with PHP 8.1.25 and MariaDB 10.4.32:
+
+- All eight report columns were checked in both directions against the existing 46-user roster. Last name is the default; displayed status/course-access labels, chronological dates and blank dates ordered correctly.
+- Paged queries matched the entire ordered result without duplicates or missing users. All eight rendered header links retained course/year/status, toggled the correct direction and reset the page; the active header supplied an accessible sort direction.
+- Invalid sort keys and directions were rejected. The enrolled cohort scope, service-account exclusion and four saved completions were preserved; the checks left settings and annual records unchanged.
+- PHP syntax and database XML/literal-language-reference checks passed.
+
+This report-only update was verified with targeted checks; the 44-test completion/reminder suite below was not rerun because those processing paths did not change.
+
 ## 0.3.0
 
 Target runtime: Moodle **4.5.14+ (Build: 20260916)**, PHP **8.2.33**, MariaDB **10.11.16**, in an isolated local test installation.

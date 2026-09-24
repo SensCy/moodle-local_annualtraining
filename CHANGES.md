@@ -1,5 +1,13 @@
 # Release history
 
+## 0.3.1
+
+- Make every report column heading clickable, toggling ascending/descending order and showing the active direction. Default to last name, then first name, A–Z.
+- Preserve sorting in year/status filters, page links and the complete CSV export. Changing the sort returns to the first page. Retain 50-user pages and deterministic ordering for tied values.
+- Sort status/course-access labels as displayed and keep blank dates at the end. Validate sort keys and directions against fixed allowlists.
+
+Upgrade in place; there are no schema changes from 0.3.0.
+
 ## 0.3.0
 
 - Recognize authorized manual completion overrides for the configured H5P activity, including existing overrides imported when tracking next runs. Use the recipient, original Moodle approval date and approving user; stop reminders and show an explicit manual-completion status.

@@ -8,6 +8,79 @@ final class report {
     /** Maximum number of people on each page of the on-screen report. */
     public const PAGE_SIZE = 50;
 
+    /** Allowed sort keys, in the same order as the on-screen columns. */
+    public static function sort_columns(): array {
+        return ['lastname' => 'person', 'email' => 'email', 'enrolmentstatus' => 'enrolment',
+            'cycleyear' => 'cycle', 'trainingstatus' => 'status', 'timeassigned' => 'assigned',
+            'completiontime' => 'completed', 'lastreminded' => 'lastreminded'];
+    }
+
+    public static function validate_sort(string $sort, string $direction): void {
+        if (!isset(self::sort_columns()[$sort]) || !in_array($direction, ['ASC', 'DESC'], true)) {
+            throw new \invalid_parameter_exception('Invalid report sort');
+        }
+    }
+
+    /** Sorting always starts on page one, retaining the year and status filter. */
+    public static function sortable_headings(\moodle_url $url, string $sort, string $direction): array {
+        self::validate_sort($sort, $direction);
+        $headings = [];
+        foreach (self::sort_columns() as $column => $key) {
+            $active = $sort === $column;
+            $next = $active && $direction === 'ASC' ? 'DESC' : 'ASC';
+            $link = new \moodle_url($url);
+            $link->remove_params('page', 'download');
+            $link->params(['sort' => $column, 'dir' => $next]);
+            $label = get_string($key, 'local_annualtraining');
+            $sortlabel = $column === 'lastname' ? get_string('lastname') : $label;
+            $title = get_string($next === 'ASC' ? 'sortbyx' : 'sortbyxreverse', 'core', $sortlabel);
+            $arrow = $active ? ($direction === 'ASC' ? "\u{25B2}" : "\u{25BC}") : "\u{2195}";
+            $cell = new \html_table_cell(\html_writer::link($link,
+                s($label) . ' ' . \html_writer::span($arrow, '', ['aria-hidden' => 'true']),
+                ['title' => $title, 'aria-label' => $title]));
+            $cell->header = true;
+            if ($active) {
+                $cell->attributes['aria-sort'] = $direction === 'ASC' ? 'ascending' : 'descending';
+            }
+            $headings[] = $cell;
+        }
+        return $headings;
+    }
+
+    /** Fixed SQL identifiers only; translated status labels are bound as parameters. */
+    private static function ordering(string $sort, string $direction): array {
+        self::validate_sort($sort, $direction);
+        $params = [];
+        $expression = "roster.$sort";
+        if ($sort === 'enrolmentstatus' || $sort === 'trainingstatus') {
+            $keys = $sort === 'enrolmentstatus' ? ['enrolled', 'inactiveenrolment', 'suspended', 'notenrolled'] :
+                ['complete', 'completegrace', 'completemanual', 'completemanualgrace',
+                    'pending', 'unassigned', 'notrequired', 'notenrolled', 'inactive'];
+            if ($sort === 'trainingstatus') {
+                $expression = "CASE WHEN roster.completiontime > 0 THEN
+                    CASE WHEN roster.completionsource = 'manual' THEN
+                        CASE WHEN roster.completiontime < roster.cyclestart THEN 'completemanualgrace'
+                            ELSE 'completemanual' END
+                    WHEN roster.completiontime < roster.cyclestart THEN 'completegrace' ELSE 'complete' END
+                    ELSE roster.trainingstatus END";
+            }
+            $cases = [];
+            foreach ($keys as $key) {
+                $param = 'sortlabel' . count($params);
+                $cases[] = "WHEN '$key' THEN :$param";
+                $params[$param] = get_string($key, 'local_annualtraining');
+            }
+            $expression = "CASE $expression " . implode(' ', $cases) . " ELSE '' END";
+        }
+        $order = "$expression $direction";
+        if (in_array($sort, ['timeassigned', 'completiontime', 'lastreminded'], true)) {
+            // Keep blank dates together at the end in either direction.
+            $order = "CASE WHEN COALESCE(roster.$sort, 0) = 0 THEN 1 ELSE 0 END ASC, $order";
+        }
+        $names = $sort === 'lastname' ? "roster.firstname $direction" : 'roster.lastname ASC, roster.firstname ASC';
+        return ["$order, $names, roster.id ASC", $params];
+    }
+
     /** A Director's current cohorts define the company boundary within the course. */
     public static function cohorts(\stdClass $program, \stdClass $viewer): array {
         global $DB;
@@ -95,12 +168,13 @@ final class report {
     }
 
     public static function rows(\stdClass $program, \stdClass $viewer, int $year, string $status,
-            int $offset = 0, int $limit = 0): \moodle_recordset {
+            int $offset = 0, int $limit = 0, string $sort = 'lastname', string $direction = 'ASC'): \moodle_recordset {
         global $DB;
+        [$order, $sortparams] = self::ordering($sort, $direction);
         [$where, $params] = self::where($program, $viewer, $year, $status);
         [$source, $sourceparams] = self::source($program, $viewer, $year);
         return $DB->get_recordset_sql("SELECT roster.* FROM ($source) roster WHERE $where
-            ORDER BY roster.lastname, roster.firstname, roster.id", $params + $sourceparams, $offset, $limit);
+            ORDER BY $order", $params + $sourceparams + $sortparams, $offset, $limit);
     }
 
     public static function count(\stdClass $program, \stdClass $viewer, int $year, string $status): int {
