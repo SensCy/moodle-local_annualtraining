@@ -52,7 +52,8 @@ final class service_test extends \advanced_testcase {
         $this->assertFalse(access::can_report($p, $outsider));
         $DB->set_field('user_info_field', 'locked', 0, ['id' => $p->statusfieldid]);
         $this->assertFalse(access::can_report($p, $director));
-        $this->assertFalse(access::is_staff($p, $staff));
+        $this->assertFalse(access::is_participant($p, $staff));
+        $this->assertFalse(access::is_participant($p, $director));
         $DB->set_field('user_info_field', 'locked', 1, ['id' => $p->statusfieldid]);
         $DB->set_field('user_info_field', 'signup', 1, ['id' => $p->statusfieldid]);
         $this->assertFalse(access::can_report($p, $director));
@@ -64,20 +65,28 @@ final class service_test extends \advanced_testcase {
         report::where($p, $staff, 2026, 'all');
     }
 
-    public function test_roster_contains_staff_with_no_activity_views(): void {
+    public function test_roster_contains_staff_and_directors_with_no_activity_views(): void {
         global $DB;
-        [$p, $staff] = $this->fixture();
+        [$p, $staff, $director] = $this->fixture();
         service::sync_roster($p, time());
         service::sync_roster($p, time());
-        $this->assertEquals(1, $DB->count_records('local_annualtraining_record', ['programid' => $p->id]));
-        $r = $DB->get_record('local_annualtraining_record', ['programid' => $p->id]);
-        $this->assertEquals($staff->id, $r->userid);
-        $this->assertEquals(0, $r->startedat);
+        $this->assertEquals(2, $DB->count_records('local_annualtraining_record', ['programid' => $p->id]));
+        foreach ([$staff, $director] as $user) {
+            $r = $DB->get_record('local_annualtraining_record', ['programid' => $p->id, 'userid' => $user->id]);
+            $this->assertEquals(0, $r->startedat);
+            $this->assertEquals(0, $r->completiontime);
+        }
     }
 
-    public function test_rollover_carries_recent_completion_once_and_preserves_history(): void {
+    public static function participant_roles(): array {
+        return ['Staff' => [false], 'Director' => [true]];
+    }
+
+    /** @dataProvider participant_roles */
+    public function test_rollover_carries_recent_completion_once_and_preserves_history(bool $isdirector): void {
         global $DB;
-        [$p, $staff, , , $activity] = $this->fixture();
+        [$p, $staff, $director, , $activity] = $this->fixture();
+        $staff = $isdirector ? $director : $staff;
         $before = strtotime('2026-09-30 12:00:00 UTC');
         $old = service::sync_user($p, $staff, $before, true);
         $DB->insert_record('h5pactivity_attempts', (object)['h5pactivityid' => $activity->id,
@@ -102,9 +111,11 @@ final class service_test extends \advanced_testcase {
         $this->assertGreaterThan(0, $next->startedat);
     }
 
-    public function test_reminders_are_weekly_and_stop_after_completion(): void {
+    /** @dataProvider participant_roles */
+    public function test_reminders_are_weekly_and_stop_after_completion(bool $isdirector): void {
         global $DB;
-        [$p, $staff, , , $activity] = $this->fixture();
+        [$p, $staff, $director, , $activity] = $this->fixture();
+        $staff = $isdirector ? $director : $staff;
         $now = cycle::for_year(2026, $p->timezone)->start + 86400;
         $r = service::sync_user($p, $staff, $now, true);
         $sink = $this->redirectMessages();
@@ -187,9 +198,11 @@ final class service_test extends \advanced_testcase {
         $this->assertTrue($DB->record_exists('xapi_states', ['id' => $otherid]));
     }
 
-    public function test_native_statement_event_records_completion(): void {
+    /** @dataProvider participant_roles */
+    public function test_native_statement_event_records_completion(bool $isdirector): void {
         global $DB;
-        [$p, $staff, , , $activity] = $this->fixture();
+        [$p, $staff, $director, , $activity] = $this->fixture();
+        $staff = $isdirector ? $director : $staff;
         $now = time();
         $record = service::sync_user($p, $staff, $now, true);
         $attemptid = $DB->insert_record('h5pactivity_attempts', (object)['h5pactivityid' => $activity->id,
@@ -204,17 +217,45 @@ final class service_test extends \advanced_testcase {
         $this->assertEquals($now, $saved->completiontime);
     }
 
-    public function test_scheduled_task_assigns_staff_and_sends_one_due_reminder(): void {
+    public function test_scheduled_task_assigns_and_reminds_every_active_participant_once(): void {
         global $DB;
-        [$p, $staff] = $this->fixture();
+        [$p, $staff, $director] = $this->fixture();
+        $unclassified = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($unclassified->id, $p->courseid, 'student');
         $sink = $this->redirectMessages();
         $task = new \local_annualtraining\task\process_training();
         $task->execute();
         $task->execute();
-        $this->assertEquals(1, $DB->count_records('local_annualtraining_record', ['programid' => $p->id]));
+        $this->assertEquals(3, $DB->count_records('local_annualtraining_record', ['programid' => $p->id]));
         $messages = $sink->get_messages();
-        $this->assertCount(1, $messages);
-        $this->assertEquals($staff->id, reset($messages)->useridto);
+        $this->assertCount(3, $messages);
+        $this->assertEqualsCanonicalizing([$staff->id, $director->id, $unclassified->id], array_column($messages, 'useridto'));
+        $this->assertFalse(access::can_report($p, $unclassified));
+        $sink->close();
+    }
+
+    public function test_promotion_keeps_requirement_and_director_has_both_navigation_links(): void {
+        global $DB, $CFG;
+        require_once($CFG->dirroot . '/local/annualtraining/lib.php');
+        [$p, $staff] = $this->fixture();
+        $record = service::sync_user($p, $staff, time());
+        $DB->set_field('user_info_data', 'data', 'Director', ['fieldid' => $p->statusfieldid, 'userid' => $staff->id]);
+        $this->assertEquals($record->id, service::sync_user($p, $staff, time())->id);
+        $this->assertTrue(access::is_participant($p, $staff));
+        $this->assertTrue(access::can_report($p, $staff));
+        $this->setUser($staff);
+        $navigation = new \navigation_node(['text' => 'Course']);
+        \local_annualtraining_extend_navigation_course($navigation, get_course($p->courseid),
+            \context_course::instance($p->courseid));
+        $urls = [];
+        foreach ($navigation->children as $node) {
+            $urls[] = $node->action->out(false);
+        }
+        $this->assertContains((new \moodle_url('/local/annualtraining/view.php', ['courseid' => $p->courseid]))->out(false), $urls);
+        $this->assertContains((new \moodle_url('/local/annualtraining/report.php', ['courseid' => $p->courseid]))->out(false), $urls);
+        $sink = $this->redirectMessages();
+        $this->assertTrue(reminders::send($p, $record->id, time()));
+        $this->assertCount(1, $sink->get_messages());
         $sink->close();
     }
 }

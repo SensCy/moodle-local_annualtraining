@@ -1,5 +1,18 @@
 # Build validation
 
+## 0.4.0
+
+Integration runtime: Moodle **4.5.14+ (Build: 20260916)**, PHP **8.2.33**, MariaDB **10.11.16**, in the isolated local test site.
+
+- Full plugin suite: **50 tests, 254 assertions passed** with PHPUnit 9.6.34 (9 minutes 29 seconds).
+- Staff and Directors both pass native H5P completion, authorized manual completion, weekly reminder/stop-on-completion, and two-period carry-forward checks. The original evidence date survives renewal and cannot satisfy the following October again.
+- The scheduled task assigns and reminds Staff, Directors and a user without Employee Status once, without granting the unclassified user report access. Promotion to Director retains the same pending requirement and exposes both learner and report navigation.
+- Updated roster checks verify Directors are assigned, the Employee Status value remains visible, paused Directors show Not assigned, and cohort isolation, service-account exclusion, privacy, historical retention, manual reversals and the existing schema migration still work.
+- All **26 PHP files** passed syntax checks on PHP 8.1 and 8.2. Database XML and all 36 literal plugin language references validated.
+- The existing isolated database/schema was reused because this release has no schema changes from 0.3.x. Its version metadata remained at the fixture baseline while the new functional code and tests ran.
+
+Messages were captured in the test sink. Real SMTP delivery and the client's actual H5P video remain staging acceptance checks in `TESTING.md`.
+
 ## 0.3.1
 
 Read-only integration checks used the local Moodle 4.5.11+ installation with PHP 8.1.25 and MariaDB 10.4.32:

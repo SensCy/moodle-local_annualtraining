@@ -17,7 +17,7 @@ final class reminders {
         try {
             $record = $DB->get_record('local_annualtraining_record', ['id' => $recordid], '*', MUST_EXIST);
             $user = \core_user::get_user($record->userid);
-            if (!$user || !access::is_staff($program, $user)) {
+            if (!$user || !access::is_participant($program, $user)) {
                 return false;
             }
             $record = service::reconcile($program, $record, $cm, $now);

@@ -1,9 +1,14 @@
 # Release history
 
-## Unreleased
+## 0.4.0
 
+- Require training for all active enrolled participants, including Directors and users with another or missing Employee Status. Include them in assignments, completion tracking, totals, learner navigation and weekly reminders. Retain cohort report permissions and service-account exclusions.
+- Show Employee Status as a separate sortable report/CSV column instead of exempting non-Staff users. Remove the Not required filter and the obsolete Staff audience setting from setup.
+- Confirm the existing 60-day October exception applies to both consecutive periods for Staff and Directors, preserving the original completion date and preventing another carry-forward the following year.
 - Split User into First Name and Last Name in the report and CSV. Both name columns are sortable; last name A–Z remains the default.
 - Remove visible sort arrows from the report headings while retaining clickable sorting and screen-reader sort information.
+
+Upgrade in place. No schema changes from 0.3.x; existing records and programme settings are retained. New current-year assignments are created during the next enabled roster sync.
 
 ## 0.3.1
 

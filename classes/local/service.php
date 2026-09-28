@@ -35,7 +35,7 @@ final class service {
     /** Create/reconcile an annual assignment; on launch discard only saved H5P resume state. */
     public static function sync_user(\stdClass $program, \stdClass $user, int $now, bool $launch = false): ?\stdClass {
         global $DB;
-        if (!$program->enabled || !access::is_staff($program, $user) || !($cm = self::activity($program))) {
+        if (!$program->enabled || !access::is_participant($program, $user) || !($cm = self::activity($program))) {
             return null;
         }
         $lock = self::lock((int)$program->id, (int)$user->id);

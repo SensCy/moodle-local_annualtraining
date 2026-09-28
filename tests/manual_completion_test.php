@@ -52,9 +52,15 @@ final class manual_completion_test extends \advanced_testcase {
         }
     }
 
-    public function test_moodle_override_event_credits_recipient_and_stops_reminders(): void {
+    public static function participant_statuses(): array {
+        return ['Staff' => ['Staff'], 'Director' => ['Director']];
+    }
+
+    /** @dataProvider participant_statuses */
+    public function test_moodle_override_event_credits_recipient_and_stops_reminders(string $status): void {
         global $DB;
         [$p, $staff, , $course] = $this->fixture();
+        $DB->set_field('user_info_data', 'data', $status, ['fieldid' => $p->statusfieldid, 'userid' => $staff->id]);
         $cm = get_coursemodule_from_id('h5pactivity', $p->cmid);
         $completion = new \completion_info($course);
         $before = time();
@@ -198,14 +204,17 @@ final class manual_completion_test extends \advanced_testcase {
         $this->assertGreaterThan(0, service::sync_user($p, $staff, time())->completiontime);
     }
 
-    public function test_reversal_preserves_closed_year_but_removes_carried_manual_credit(): void {
+    /** @dataProvider participant_statuses */
+    public function test_reversal_preserves_closed_year_but_removes_carried_manual_credit(string $status): void {
         global $DB;
         [$p, $staff] = $this->fixture();
+        $DB->set_field('user_info_data', 'data', $status, ['fieldid' => $p->statusfieldid, 'userid' => $staff->id]);
         $period = cycle::for_year(2026, $p->timezone);
         $when = $period->start - 86400;
         $this->stored_override($p->cmid, $staff->id, $when);
         $old = service::sync_user($p, $staff, $when);
         $current = service::sync_user($p, $staff, $period->start);
+        $this->assertEquals($when, $old->completiontime);
         $this->assertEquals($when, $current->completiontime);
         $this->stored_override($p->cmid, $staff->id, $period->start + 60, COMPLETION_INCOMPLETE);
         $current = service::sync_user($p, $staff, $period->start + 60);

@@ -121,13 +121,15 @@ final class renewal_report_test extends \advanced_testcase {
         $rows = $this->rows($p, $director, $year);
         $this->assertCount(2, $rows);
         $this->assertEquals('unassigned', $rows[$staff->id]->trainingstatus);
-        $this->assertEquals('notrequired', $rows[$director->id]->trainingstatus);
+        $this->assertEquals('unassigned', $rows[$director->id]->trainingstatus);
+        $this->assertEquals('Director', $rows[$director->id]->employeestatus);
+        $this->assertContains('Director', report::values($rows[$director->id], $p->timezone));
         $this->assertArrayNotHasKey($unenrolled->id, $rows);
         $this->assertArrayNotHasKey($outsider->id, $rows);
         $this->assertEquals(2, report::count($p, $director, $year, 'all'));
         $this->assertEquals(0, report::count($p, $director, $year, 'assigned'));
-        $this->assertEquals(1, report::count($p, $director, $year, 'unassigned'));
-        $this->assertEquals(1, report::count($p, $director, $year, 'notrequired'));
+        $this->assertEquals(2, report::count($p, $director, $year, 'unassigned'));
+        $this->assertArrayNotHasKey('notrequired', report::statuses());
         $this->assertEquals(0, report::count($p, $director, $year, 'notenrolled'));
         $this->assertEquals(0, $DB->count_records('local_annualtraining_record'));
         $this->assertFalse(is_enrolled(\context_course::instance($p->courseid), $unenrolled, '', true));
@@ -144,8 +146,8 @@ final class renewal_report_test extends \advanced_testcase {
         service::sync_roster($p, time());
         $year = cycle::for_time(time(), $p->timezone)->year;
         $this->assertEquals(2, report::count($p, $director, $year, 'all'));
-        $this->assertEquals(1, report::count($p, $director, $year, 'assigned'));
-        $this->assertCount(1, $this->rows($p, $director, $year, 'pending'));
+        $this->assertEquals(2, report::count($p, $director, $year, 'assigned'));
+        $this->assertCount(2, $this->rows($p, $director, $year, 'pending'));
         $first = $this->rows($p, $director, $year, 'all', 0, 1);
         $second = $this->rows($p, $director, $year, 'all', 1, 1);
         $this->assertNotEquals(key($first), key($second));
@@ -181,12 +183,12 @@ final class renewal_report_test extends \advanced_testcase {
         $this->assertArrayHasKey($staff->id, $rows);
         $this->assertArrayNotHasKey($otherstaff->id, $rows);
         $this->assertArrayNotHasKey($otherdirector->id, $rows);
-        $this->assertEquals(1, report::count($p, $director, $year, 'assigned'));
+        $this->assertEquals(2, report::count($p, $director, $year, 'assigned'));
         $rows = $this->rows($p, $otherdirector, $year);
         $this->assertArrayHasKey($otherstaff->id, $rows);
         $this->assertArrayNotHasKey($staff->id, $rows);
         $this->assertArrayNotHasKey($director->id, $rows);
-        $this->assertEquals(1, report::count($p, $otherdirector, $year, 'assigned'));
+        $this->assertEquals(2, report::count($p, $otherdirector, $year, 'assigned'));
     }
 
     public function test_unconfigured_activity_launch_keeps_state_and_creates_no_assignment(): void {

@@ -10,7 +10,7 @@ $courseid = required_param('courseid', PARAM_INT);
 $course = get_course($courseid);
 require_login($course);
 $program = service::program($courseid);
-if (!$program || !$program->enabled || !access::is_staff($program, $USER)) {
+if (!$program || !$program->enabled || !access::is_participant($program, $USER)) {
     throw new moodle_exception('trainingunavailable', 'local_annualtraining');
 }
 $cm = service::activity($program);

@@ -15,8 +15,7 @@ final class access {
                 return false;
             }
         }
-        return !empty($program->statusfieldid) && trim($program->staffvalue) !== '' &&
-            trim($program->directorvalue) !== '' && $program->staffvalue !== $program->directorvalue;
+        return !empty($program->statusfieldid) && trim($program->directorvalue) !== '';
     }
 
     /** Missing explicit profile data never grants access, even if the field has a default. */
@@ -31,10 +30,9 @@ final class access {
             is_enrolled(\context_course::instance($program->courseid), $user, '', true);
     }
 
-    /** A mandatory learner belongs to this course and has the configured staff value. */
-    public static function is_staff(\stdClass $program, \stdClass $user): bool {
-        return !self::excluded($user) && self::fields_valid($program) && self::enrolled($program, $user) &&
-            self::field_value((int)$program->statusfieldid, (int)$user->id) === $program->staffvalue;
+    /** Everyone actively enrolled must train; Employee Status controls report access only. */
+    public static function is_participant(\stdClass $program, \stdClass $user): bool {
+        return !self::excluded($user) && self::fields_valid($program) && self::enrolled($program, $user);
     }
 
     /** Service accounts are not training participants or report rows. */

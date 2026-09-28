@@ -10,7 +10,8 @@ final class report {
 
     /** Allowed sort keys, in the same order as the on-screen columns. */
     public static function sort_columns(): array {
-        return ['firstname' => 'firstname', 'lastname' => 'lastname', 'email' => 'email', 'enrolmentstatus' => 'enrolment',
+        return ['firstname' => 'firstname', 'lastname' => 'lastname', 'email' => 'email',
+            'employeestatus' => 'employeestatus', 'enrolmentstatus' => 'enrolment',
             'cycleyear' => 'cycle', 'trainingstatus' => 'status', 'timeassigned' => 'assigned',
             'completiontime' => 'completed', 'lastreminded' => 'lastreminded'];
     }
@@ -52,7 +53,7 @@ final class report {
         if ($sort === 'enrolmentstatus' || $sort === 'trainingstatus') {
             $keys = $sort === 'enrolmentstatus' ? ['enrolled', 'inactiveenrolment', 'suspended', 'notenrolled'] :
                 ['complete', 'completegrace', 'completemanual', 'completemanualgrace',
-                    'pending', 'unassigned', 'notrequired', 'notenrolled', 'inactive'];
+                    'pending', 'unassigned', 'notenrolled', 'inactive'];
             if ($sort === 'trainingstatus') {
                 $expression = "CASE WHEN roster.completiontime > 0 THEN
                     CASE WHEN roster.completionsource = 'manual' THEN
@@ -68,6 +69,10 @@ final class report {
                 $params[$param] = get_string($key, 'local_annualtraining');
             }
             $expression = "CASE $expression " . implode(' ', $cases) . " ELSE '' END";
+        }
+        if ($sort === 'employeestatus') {
+            $expression = "CASE WHEN roster.employeestatus = '' THEN :sortnotset ELSE roster.employeestatus END";
+            $params['sortnotset'] = get_string('statusnotset', 'local_annualtraining');
         }
         $order = "$expression $direction";
         if (in_array($sort, ['timeassigned', 'completiontime', 'lastreminded'], true)) {
@@ -102,7 +107,7 @@ final class report {
         [$enrolledsql, $params] = get_enrolled_sql($context);
         [$activesql, $activeparams] = get_enrolled_sql($context, '', 0, true);
         $params += $activeparams + ['program' => $program->id, 'recordyear' => $year, 'displayyear' => $year,
-            'field' => $program->statusfieldid, 'staffvalue' => $program->staffvalue,
+            'field' => $program->statusfieldid,
             'excludedemail' => '%@senscyscore.com'];
         if (access::can_manage($program, $viewer)) {
             $scope = '(enrolled.id IS NOT NULL OR r.id IS NOT NULL)';
@@ -120,9 +125,10 @@ final class report {
             // Do not invent historical non-completers from today's cohort membership.
             $scope .= ' AND r.id IS NOT NULL';
         }
-        $staff = $DB->sql_equal('TRIM(d.data)', ':staffvalue');
+        $statusvalue = $DB->sql_compare_text('d.data', 255);
         $sql = "SELECT u.id, u.id AS userid, u.firstname, u.lastname, u.firstnamephonetic, u.lastnamephonetic,
                 u.middlename, u.alternatename, u.email, u.deleted, u.suspended,
+                COALESCE($statusvalue, '') AS employeestatus,
                 COALESCE(r.id, 0) AS recordid, COALESCE(r.cycleyear, :displayyear) AS cycleyear,
                 r.cyclestart, r.timeassigned, r.completiontime, r.completionsource, r.completedby,
                 r.attemptid, r.lastreminded, r.remindercount,
@@ -134,8 +140,7 @@ final class report {
                     WHEN r.id IS NOT NULL THEN 'pending'
                     WHEN u.suspended = 1 THEN 'inactive'
                     WHEN active.id IS NULL THEN 'notenrolled'
-                    WHEN $staff THEN 'unassigned'
-                    ELSE 'notrequired' END AS trainingstatus
+                    ELSE 'unassigned' END AS trainingstatus
             FROM {user} u
             LEFT JOIN {local_annualtraining_record} r ON r.userid = u.id
                 AND r.programid = :program AND r.cycleyear = :recordyear
@@ -162,7 +167,7 @@ final class report {
 
     public static function statuses(): array {
         $options = ['all' => get_string('all')];
-        foreach (['complete', 'pending', 'unassigned', 'notrequired', 'notenrolled', 'inactive'] as $key) {
+        foreach (['complete', 'pending', 'unassigned', 'notenrolled', 'inactive'] as $key) {
             $options[$key] = get_string($key, 'local_annualtraining');
         }
         return $options;
@@ -193,7 +198,7 @@ final class report {
 
     /** Keep attempt references and reminder counts in the CSV export only. */
     public static function headings(bool $export = false): array {
-        $keys = ['firstname', 'lastname', 'email', 'enrolment', 'cycle', 'status', 'assigned', 'completed'];
+        $keys = ['firstname', 'lastname', 'email', 'employeestatus', 'enrolment', 'cycle', 'status', 'assigned', 'completed'];
         if ($export) {
             $keys[] = 'attempt';
         }
@@ -220,7 +225,10 @@ final class report {
         $values = [
             $row->deleted ? get_string('deleteduser', 'local_annualtraining', $row->userid) : $row->firstname,
             $row->deleted ? '' : $row->lastname,
-            $row->deleted ? '' : $row->email, get_string($row->enrolmentstatus, 'local_annualtraining'),
+            $row->deleted ? '' : $row->email,
+            $row->deleted ? '' : (($row->employeestatus ?? '') !== '' ? $row->employeestatus :
+                get_string('statusnotset', 'local_annualtraining')),
+            get_string($row->enrolmentstatus, 'local_annualtraining'),
             $row->cycleyear . '/' . ($row->cycleyear + 1), get_string($status, 'local_annualtraining'),
             $date($row->timeassigned), $date($row->completiontime),
         ];

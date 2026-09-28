@@ -31,7 +31,10 @@ class program_form extends \moodleform {
         $mform->addRule('cmid', null, 'required');
         $mform->addElement('select', 'statusfieldid', get_string('statusfield', 'local_annualtraining'), $fields);
         $mform->addHelpButton('statusfieldid', 'statusfield', 'local_annualtraining');
-        foreach (['staffvalue' => 'Staff', 'directorvalue' => 'Director'] as $name => $default) {
+        // Retain the legacy database value without presenting it as an audience restriction.
+        $mform->addElement('hidden', 'staffvalue', $program->staffvalue ?? 'Staff');
+        $mform->setType('staffvalue', PARAM_TEXT);
+        foreach (['directorvalue' => 'Director'] as $name => $default) {
             $mform->addElement('text', $name, get_string($name, 'local_annualtraining'), ['size' => 35]);
             $mform->setType($name, PARAM_TEXT);
             $mform->setDefault($name, $default);
