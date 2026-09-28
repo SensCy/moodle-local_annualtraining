@@ -234,7 +234,7 @@ final class service_test extends \advanced_testcase {
         $sink->close();
     }
 
-    public function test_promotion_keeps_requirement_and_director_has_both_navigation_links(): void {
+    public function test_promotion_keeps_requirement_and_report_without_extra_learner_tab(): void {
         global $DB, $CFG;
         require_once($CFG->dirroot . '/local/annualtraining/lib.php');
         [$p, $staff] = $this->fixture();
@@ -251,11 +251,15 @@ final class service_test extends \advanced_testcase {
         foreach ($navigation->children as $node) {
             $urls[] = $node->action->out(false);
         }
-        $this->assertContains((new \moodle_url('/local/annualtraining/view.php', ['courseid' => $p->courseid]))->out(false), $urls);
+        $this->assertNotContains((new \moodle_url('/local/annualtraining/view.php', ['courseid' => $p->courseid]))->out(false), $urls);
         $this->assertContains((new \moodle_url('/local/annualtraining/report.php', ['courseid' => $p->courseid]))->out(false), $urls);
         $sink = $this->redirectMessages();
         $this->assertTrue(reminders::send($p, $record->id, time()));
-        $this->assertCount(1, $sink->get_messages());
+        $messages = $sink->get_messages();
+        $this->assertCount(1, $messages);
+        $activityurl = (new \moodle_url('/mod/h5pactivity/view.php', ['id' => $p->cmid]))->out(false);
+        $this->assertEquals($activityurl, $messages[0]->contexturl);
+        $this->assertStringContainsString($activityurl, $messages[0]->fullmessage);
         $sink->close();
     }
 }

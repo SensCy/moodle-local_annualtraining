@@ -20,8 +20,4 @@ function local_annualtraining_extend_navigation_course($navigation, $course, $co
         $navigation->add(get_string('report', 'local_annualtraining'),
             new moodle_url('/local/annualtraining/report.php', ['courseid' => $course->id]), navigation_node::TYPE_CUSTOM);
     }
-    if ($program->enabled && \local_annualtraining\local\access::is_participant($program, $USER)) {
-        $navigation->add(get_string('mytraining', 'local_annualtraining'),
-            new moodle_url('/local/annualtraining/view.php', ['courseid' => $course->id]), navigation_node::TYPE_CUSTOM);
-    }
 }

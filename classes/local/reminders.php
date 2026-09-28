@@ -32,7 +32,7 @@ final class reminders {
             }
             $record->lastattempted = $now;
             $DB->update_record('local_annualtraining_record', $record);
-            $url = new \moodle_url('/local/annualtraining/view.php', ['courseid' => $program->courseid]);
+            $url = new \moodle_url('/mod/h5pactivity/view.php', ['id' => $cm->id]);
             $a = (object)[
                 'name' => fullname($user), 'course' => format_string($course->fullname, true,
                     ['context' => \context_course::instance($course->id)]),

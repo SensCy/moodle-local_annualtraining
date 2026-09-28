@@ -1,5 +1,14 @@
 # Build validation
 
+## 0.4.1
+
+Targeted checks in the same isolated Moodle 4.5.14+ / PHP 8.2.33 / MariaDB 10.11.16 runtime:
+
+- **4 tests, 24 assertions passed** with PHPUnit 9.6.34. Verified weekly reminders and stopping after completion for both Staff and Directors, native activity launch, and Director promotion retaining its assignment and report link without the extra learner tab.
+- Captured reminder messages link directly to the selected H5P activity in both their body and context URL. No real notifications were sent.
+- All **26 PHP files** passed syntax checks on PHP 8.1 and 8.2. Database XML and all 36 literal plugin language references validated.
+- No schema or completion-rule changes. The isolated fixture retained its baseline version metadata, as in 0.4.0. The full 50-test suite was not repeated for this navigation and reminder-link update.
+
 ## 0.4.0
 
 Integration runtime: Moodle **4.5.14+ (Build: 20260916)**, PHP **8.2.33**, MariaDB **10.11.16**, in the isolated local test site.

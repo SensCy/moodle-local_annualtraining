@@ -1,5 +1,13 @@
 # Release history
 
+## 0.4.1
+
+- Remove the My annual training tab from course navigation. Participants open the native H5P activity from the course; Directors retain Annual training report access.
+- Link new reminders directly to the configured H5P activity. Existing emailed status-page links remain usable.
+- Keep annual assignments, completion rules and weekly reminders unchanged, including the requirement for Directors.
+
+Upgrade in place; there are no schema changes from 0.4.0.
+
 ## 0.4.0
 
 - Require training for all active enrolled participants, including Directors and users with another or missing Employee Status. Include them in assignments, completion tracking, totals, learner navigation and weekly reminders. Retain cohort report permissions and service-account exclusions.
