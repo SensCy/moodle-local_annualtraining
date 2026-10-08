@@ -1,5 +1,11 @@
 # Release history
 
+## 0.4.2
+
+- Change the reminder email instruction to: "Please watch the interactive video and complete the required questions:"
+
+Upgrade in place; there are no schema or reminder-behaviour changes from 0.4.1.
+
 ## 0.4.1
 
 - Remove the My annual training tab from course navigation. Participants open the native H5P activity from the course; Directors retain Annual training report access.

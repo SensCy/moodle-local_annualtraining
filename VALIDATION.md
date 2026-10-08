@@ -1,5 +1,11 @@
 # Build validation
 
+## 0.4.2
+
+- The changed language file and version metadata passed PHP 8.1 syntax checks.
+- Compared all language strings with 0.4.1: only the requested reminder sentence changed. Rendered the reminder with sample values and verified all placeholders resolve.
+- This is a wording-only change. No automated functional suite was rerun and no reminders were sent.
+
 ## 0.4.1
 
 Targeted checks in the same isolated Moodle 4.5.14+ / PHP 8.2.33 / MariaDB 10.11.16 runtime:

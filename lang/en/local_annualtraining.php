@@ -36,7 +36,7 @@ $string['reminderbody'] = 'Hello {$a->name},
 
 Your mandatory annual training for {$a->course}, cycle {$a->cycle}, is not yet complete.
 
-Please watch the interactive video and finish its required interactions:
+Please watch the interactive video and complete the required questions:
 {$a->url}
 
 You will receive a reminder every week until you complete this cycle\'s training. A new cycle begins each October 1.';
